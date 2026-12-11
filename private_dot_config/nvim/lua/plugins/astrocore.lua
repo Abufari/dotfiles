@@ -39,6 +39,31 @@ return {
         -- This can be found in the `lua/lazy_setup.lua` file
       },
     },
+    autocmds = {
+      -- No format on save below a directory that contains a `.no-autoformat` file. Meant for
+      -- repos without a formatter or consistent style, where formatting on save (conform:
+      -- ruff_format, ruff_organize_imports, stylua, ...) would rewrite whole files and bury
+      -- the real change in diff noise. Keep the marker out of such repos' history with
+      -- `.git/info/exclude`. conform's format_on_save in the astrocommunity pack honours
+      -- `vim.b.autoformat`; `<Leader>uf` still toggles it per buffer. A marker instead of a
+      -- linter config, because ruff picks the nearest config and repos ship their own.
+      no_autoformat_marker = {
+        {
+          event = { "BufReadPost", "BufNewFile" },
+          desc = "No format on save below a .no-autoformat marker",
+          callback = function(args)
+            local name = vim.api.nvim_buf_get_name(args.buf)
+            if name == "" then return end
+            local marker = vim.fs.find(".no-autoformat", {
+              upward = true,
+              type = "file",
+              path = vim.fs.dirname(vim.fs.normalize(name)),
+            })[1]
+            if marker then vim.b[args.buf].autoformat = false end
+          end,
+        },
+      },
+    },
     -- Mappings can be configured through AstroCore as well.
     -- NOTE: keycodes follow the casing in the vimdocs. For example, `<Leader>` must be capitalized
     mappings = {
